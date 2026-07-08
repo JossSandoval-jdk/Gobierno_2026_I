@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Error 400 · MEA01{% endblock %}
+{% block page_title %}Error 400{% endblock %}
+{% block content %}
+<div style="text-align:center;padding:60px 20px">
+  <div style="font-size:64px">⚠️</div>
+  <h2 style="font-size:22px;margin:16px 0 8px">Solicitud incorrecta</h2>
+  <p style="color:var(--gris-500)">Los datos enviados no son válidos.</p>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-primary" style="margin-top:20px;display:inline-flex">← Volver al inicio</a>
+</div>
+{% endblock %}

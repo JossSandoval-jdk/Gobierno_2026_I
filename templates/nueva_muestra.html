@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Nueva Muestra · AGROLAC{% endblock %}
+{% block page_title %}Nueva Muestra{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form method="POST">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Ejecución</label>
+        <select name="ejecucion_id" required>
+          <option value="">Seleccionar...</option>
+          {% for e in ejecuciones %}
+          <option value="{{ e.id }}" {{ 'selected' if ejecucion_id == e.id else '' }}>{{ e.codigo_lote }} — {{ e.proceso_nombre }} ({{ e.estado }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tipo de muestra</label>
+        <select name="tipo_muestra" required>
+          <option value="durante">Durante proceso</option>
+          <option value="final" {{ 'selected' if ejecucion_id else '' }}>Final (producto terminado)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tomada por</label>
+        <input name="tomada_por" value="{{ session.get('user_nombre', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label>Resultado</label>
+        <select name="resultado" required>
+          <option value="pendiente">Pendiente (evaluar después)</option>
+          <option value="conforme" selected>Conforme</option>
+          <option value="no_conforme">No conforme</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Observaciones</label>
+        <textarea name="observaciones" rows="3" placeholder="Resultados observados, incidencias, etc."></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Registrar Muestra</button>
+      <a href="{{ url_for('muestras') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

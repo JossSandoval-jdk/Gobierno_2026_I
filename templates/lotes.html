@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Lotes de Producción · MEA01{% endblock %}
+{% block page_title %}Lotes de Producción{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-heading">Lotes de Producción</div>
+        <div class="page-sub">Registro y seguimiento de lotes — trazabilidad HACCP</div>
+    </div>
+    <a href="{{ url_for('nuevo_lote') }}" class="btn btn-primary">+ Nuevo Lote</a>
+</div>
+
+<form class="filter-bar" method="GET">
+    <label style="margin:0;white-space:nowrap">Filtrar por estado</label>
+    <select name="estado" onchange="this.form.submit()">
+        <option value="">Todos</option>
+        <option value="en_proceso"        {% if estado_filtro=='en_proceso' %}selected{% endif %}>En proceso</option>
+        <option value="pendiente_control" {% if estado_filtro=='pendiente_control' %}selected{% endif %}>Pendiente control</option>
+        <option value="conforme"          {% if estado_filtro=='conforme' %}selected{% endif %}>Conforme</option>
+        <option value="no_conforme"       {% if estado_filtro=='no_conforme' %}selected{% endif %}>No conforme</option>
+        <option value="liberado"          {% if estado_filtro=='liberado' %}selected{% endif %}>Liberado</option>
+    </select>
+    <input type="text" name="producto" placeholder="Buscar por producto…" value="{{ producto_filtro }}">
+    <button type="submit" class="btn btn-secondary btn-sm">Buscar</button>
+    {% if estado_filtro or producto_filtro %}
+    <a href="{{ url_for('lotes') }}" class="btn btn-secondary btn-sm">✕ Limpiar</a>
+    {% endif %}
+</form>
+
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Código Lote</th><th>Producto</th><th>Categoría</th>
+                <th>Fecha Prod.</th><th>Cantidad (kg)</th>
+                <th>Controles</th><th>Estado</th><th></th>
+            </tr></thead>
+            <tbody>
+            {% for l in lotes %}
+            <tr>
+                <td><span class="code">{{ l.codigo_lote }}</span></td>
+                <td>{{ l.producto }}</td>
+                <td><span style="font-size:11px;color:var(--gris-500)">{{ l.categoria.replace('_',' ') }}</span></td>
+                <td>{{ l.fecha_produccion }}</td>
+                <td>{{ "%.1f"|format(l.cantidad_kg) }}</td>
+                <td>
+                    <span style="background:var(--gris-100);padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600">
+                        {{ l.n_controles }}
+                    </span>
+                </td>
+                <td><span class="badge badge-{{ l.estado }}">{{ l.estado.replace('_',' ') }}</span></td>
+                <td>
+                    <a href="{{ url_for('detalle_lote', lote_id=l.id) }}" class="btn btn-secondary btn-sm">Ver</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8">
+                <div class="empty-state">
+                    <div class="icon">⬡</div>
+                    <p>No hay lotes registrados. <a href="{{ url_for('nuevo_lote') }}">Registrar el primero</a></p>
+                </div>
+            </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

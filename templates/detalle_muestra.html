@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Muestra · AGROLAC{% endblock %}
+{% block page_title %}Detalle de Muestra{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:18px;">
+  <div class="detail-grid">
+    <div class="detail-row"><span class="detail-key">Lote</span><span class="detail-value code">{{ m.codigo_lote }}</span></div>
+    <div class="detail-row"><span class="detail-key">Proceso</span><span class="detail-value">{{ m.proceso_nombre }}</span></div>
+    <div class="detail-row"><span class="detail-key">Tipo</span><span class="detail-value">{{ m.tipo_muestra }}</span></div>
+    <div class="detail-row"><span class="detail-key">Fecha de toma</span><span class="detail-value">{{ m.fecha_toma }}</span></div>
+    <div class="detail-row"><span class="detail-key">Tomada por</span><span class="detail-value">{{ m.tomada_por }}</span></div>
+    <div class="detail-row"><span class="detail-key">Resultado</span><span class="detail-value"><span class="badge badge-{{ m.resultado }}">{{ m.resultado }}</span></span></div>
+    <div class="detail-row"><span class="detail-key">Laboratorio</span><span class="detail-value">{{ m.laboratorio_nombre or 'No enviada' }}</span></div>
+    <div class="detail-row"><span class="detail-key">Envío lab</span><span class="detail-value">{{ m.fecha_envio_lab or '-' }}</span></div>
+    <div class="detail-row"><span class="detail-key">Resultado lab</span><span class="detail-value">{{ m.fecha_resultado_lab or '-' }}</span></div>
+  </div>
+</div>
+
+{% if m.resultado == 'pendiente' %}
+  {% if m.enviada_laboratorio %}
+  <div class="card" style="margin-bottom:18px;border-left:4px solid var(--azul);">
+    <div class="card-header"><div class="card-title">Laboratorio</div></div>
+    <p style="color:var(--azul);font-weight:500;">Muestra enviada a <strong>{{ m.laboratorio_nombre }}</strong> — a la espera de resultados.</p>
+  </div>
+  {% endif %}
+  {% if not m.enviada_laboratorio and session.get('user_rol') in ('inspector','asistente_calidad') %}
+  <div class="card" style="margin-bottom:18px;">
+    <div class="card-header"><div class="card-title">Enviar a Laboratorio</div></div>
+    <form method="POST" action="{{ url_for('marcar_laboratorio_api', muestra_id=m.id) }}" style="display:grid;grid-template-columns:1fr;gap:16px;max-width:400px;">
+      <div class="form-group">
+        <label>Laboratorio</label>
+        <select name="laboratorio_id" required>
+          <option value="">Seleccionar...</option>
+          {% for lab in laboratorios %}
+          <option value="{{ lab.id }}">{{ lab.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Enviar a Laboratorio</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if session.get('user_rol') in ('inspector','asistente_calidad') %}
+  <div class="card" style="margin-bottom:18px;">
+    <div class="card-header"><div class="card-title">Registrar Parámetros</div></div>
+    <form id="form-parametros" method="POST" action="{{ url_for('registrar_parametros_api', muestra_id=m.id) }}">
+      <div class="table-wrap">
+        <table class="params-table">
+          <thead><tr><th>Parámetro</th><th>Valor</th></tr></thead>
+          <tbody>
+            {% for p in parametros %}
+            <tr>
+              <td>{{ p.nombre }}</td>
+              <td><input name="valor_obtenido[]" style="width:120px;" placeholder="ej: 4.2%"></td>
+              <input type="hidden" name="parametro_id[]" value="{{ p.id }}">
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Guardar Parámetros</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if not m.enviada_laboratorio and parametros_muestra|length > 0 and session.get('user_rol') in ('inspector','asistente_calidad') %}
+  <div class="card" style="margin-bottom:18px;">
+    <div class="card-header"><div class="card-title">Cerrar Muestra Interna</div></div>
+    <p style="margin-bottom:12px;">Define el resultado final de la muestra sin enviar a laboratorio.</p>
+    <form id="form-cerrar-interna" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:400px;">
+      <div class="form-group">
+        <label>Resultado</label>
+        <select id="ci-resultado" required>
+          <option value="conforme">Conforme</option>
+          <option value="no_conforme">No conforme</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Observaciones</label>
+        <textarea id="ci-observaciones"></textarea>
+      </div>
+      <div class="form-actions full">
+        <button type="button" onclick="cerrarMuestraInterna({{ m.id }})" class="btn btn-primary">Cerrar Muestra</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+{% endif %}
+
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-header"><div class="card-title">Parámetros Registrados</div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Parámetro</th><th>Valor</th></tr></thead>
+      <tbody>
+        {% for p in parametros_muestra %}
+        <tr>
+          <td>{{ p.parametro_nombre }}</td>
+          <td>{{ p.valor_obtenido or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="2" class="empty-state"><p>Sin parámetros registrados.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="card-title">Documentos</div></div>
+  {% if session.get('user_rol') in ('inspector','asistente_calidad') %}
+  <form method="POST" action="{{ url_for('subir_documento_api', muestra_id=m.id) }}" enctype="multipart/form-data" style="margin-bottom:16px;display:flex;gap:12px;align-items:end;">
+    <div class="form-group" style="flex:1;">
+      <label>Tipo</label>
+      <select name="tipo_documento">
+        <option value="informe_laboratorio">Informe de Laboratorio</option>
+        <option value="fotografia">Fotografía</option>
+        <option value="otro">Otro</option>
+      </select>
+    </div>
+    <div class="form-group" style="flex:1;">
+      <label>Archivo</label>
+      <input type="file" name="archivo" required>
+    </div>
+    <button type="submit" class="btn btn-sm btn-primary">Subir</button>
+  </form>
+  {% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tipo</th><th>Archivo</th><th>Subido por</th><th>Fecha</th></tr></thead>
+      <tbody>
+        {% for d in documentos %}
+        <tr>
+          <td>{{ d.tipo_documento }}</td>
+          <td>{{ d.nombre_archivo }}</td>
+          <td>{{ d.subido_por }}</td>
+          <td>{{ d.fecha_subida }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty-state"><p>Sin documentos.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+document.getElementById('form-parametros')?.addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const fd = new FormData(this);
+  const res = await fetch(this.action, { method:'POST', body:new URLSearchParams(fd) });
+  const json = await res.json();
+  if (json.error) { alert(json.error); } else { location.reload(); }
+});
+
+async function cerrarMuestraInterna(id) {
+  const resultado = document.getElementById('ci-resultado').value;
+  const observaciones = document.getElementById('ci-observaciones').value;
+  const res = await fetch(`/muestras/${id}`, {
+    method: 'PATCH',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ resultado, observaciones })
+  });
+  const json = await res.json();
+  if (json.error) { alert(json.error); } else { location.reload(); }
+}
+</script>
+{% endblock %}

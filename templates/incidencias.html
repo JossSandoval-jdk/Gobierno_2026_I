@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Incidencias · MEA01{% endblock %}
+{% block page_title %}Gestión de Incidencias{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-heading">Incidencias y No Conformidades</div>
+        <div class="page-sub">Seguimiento de desviaciones detectadas en controles de calidad</div>
+    </div>
+    <a href="{{ url_for('nueva_incidencia') }}" class="btn btn-danger">+ Nueva Incidencia</a>
+</div>
+
+<form class="filter-bar" method="GET">
+    <label style="margin:0">Estado</label>
+    <select name="estado" onchange="this.form.submit()">
+        <option value="">Todas</option>
+        <option value="abierta"        {% if estado_f=='abierta' %}selected{% endif %}>Abiertas</option>
+        <option value="en_seguimiento" {% if estado_f=='en_seguimiento' %}selected{% endif %}>En seguimiento</option>
+        <option value="cerrada"        {% if estado_f=='cerrada' %}selected{% endif %}>Cerradas</option>
+    </select>
+    {% if estado_f %}<a href="{{ url_for('incidencias') }}" class="btn btn-secondary btn-sm">✕ Limpiar</a>{% endif %}
+</form>
+
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>#</th><th>Tipo</th><th>Lote</th><th>Producto</th>
+                <th>Descripción</th><th>Parámetro</th><th>Responsable</th>
+                <th>Fecha límite</th><th>Estado</th><th></th>
+            </tr></thead>
+            <tbody>
+            {% for i in incidencias %}
+            <tr>
+                <td style="color:var(--gris-500);font-size:12px">{{ i.id }}</td>
+                <td>
+                    <span class="badge badge-{{ 'rojo' if i.tipo=='no_conformidad' else 'azul' }}">
+                        {{ i.tipo.replace('_',' ') }}
+                    </span>
+                </td>
+                <td><span class="code">{{ i.codigo_lote }}</span></td>
+                <td style="font-size:12.5px">{{ i.producto }}</td>
+                <td style="max-width:200px;font-size:12.5px">{{ i.descripcion[:80] }}{% if i.descripcion|length > 80 %}…{% endif %}</td>
+                <td style="font-size:12px;color:var(--gris-500)">{{ i.parametro or '—' }}</td>
+                <td>{{ i.responsable or '—' }}</td>
+                <td style="font-size:12px;font-weight:600">{{ i.fecha_limite or '—' }}</td>
+                <td><span class="badge badge-{{ i.estado }}">{{ i.estado.replace('_',' ') }}</span></td>
+                <td>
+                    {% if i.estado != 'cerrada' %}
+                    <button onclick="document.getElementById('modal-{{ i.id }}').style.display='flex'"
+                            class="btn btn-secondary btn-sm">Cerrar</button>
+                    <div id="modal-{{ i.id }}" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center">
+                        <div style="background:#fff;border-radius:12px;padding:28px;width:480px;max-width:95vw">
+                            <h3 style="margin-bottom:12px;font-size:16px">Cerrar incidencia #{{ i.id }}</h3>
+                            <form method="POST" action="{{ url_for('cerrar_incidencia', inc_id=i.id) }}">
+                                <div class="form-group" style="margin-bottom:14px">
+                                    <label>Acción correctiva tomada *</label>
+                                    <textarea name="accion_tomada" rows="4" required placeholder="Describa la acción tomada…"></textarea>
+                                </div>
+                                <div style="display:flex;gap:10px">
+                                    <button class="btn btn-primary">✓ Confirmar cierre</button>
+                                    <button type="button" onclick="document.getElementById('modal-{{ i.id }}').style.display='none'"
+                                            class="btn btn-secondary">Cancelar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="10">
+                <div class="empty-state">
+                    <div class="icon">✓</div>
+                    <p>Sin incidencias registradas.
+                    {% if estado_f %}<a href="{{ url_for('incidencias') }}">Ver todas</a>{% endif %}
+                    </p>
+                </div>
+            </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

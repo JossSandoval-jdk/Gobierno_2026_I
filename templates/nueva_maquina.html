@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if maquina else 'Nueva' }} Máquina · AGROLAC{% endblock %}
+{% block page_title %}{{ 'Editar' if maquina else 'Nueva' }} Máquina{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form method="POST">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Código</label>
+        <input name="codigo" value="{{ maquina.codigo if maquina else '' }}" required>
+      </div>
+      <div class="form-group">
+        <label>Nombre</label>
+        <input name="nombre" value="{{ maquina.nombre if maquina else '' }}" required>
+      </div>
+      <div class="form-group">
+        <label>Tipo</label>
+        <input name="tipo" value="{{ maquina.tipo if maquina else '' }}">
+      </div>
+      <div class="form-group">
+        <label>Ubicación</label>
+        <input name="ubicacion" value="{{ maquina.ubicacion if maquina else '' }}">
+      </div>
+      <div class="form-group">
+        <label>Estado</label>
+        <select name="estado">
+          <option value="operativa" {{ 'selected' if maquina and maquina.estado=='operativa' else '' }}>Operativa</option>
+          <option value="mantenimiento" {{ 'selected' if maquina and maquina.estado=='mantenimiento' else '' }}>Mantenimiento</option>
+          <option value="inactiva" {{ 'selected' if maquina and maquina.estado=='inactiva' else '' }}>Inactiva</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Guardar</button>
+      <a href="{{ url_for('maquinas') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

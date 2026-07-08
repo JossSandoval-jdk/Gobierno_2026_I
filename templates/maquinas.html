@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Máquinas · AGROLAC{% endblock %}
+{% block page_title %}Máquinas{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-heading">Máquinas</div>
+    <div class="page-sub">Gestión de máquinas y equipos</div>
+  </div>
+  <a href="{{ url_for('nueva_maquina') }}" class="btn btn-primary">+ Nueva Máquina</a>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Nombre</th>
+          <th>Tipo</th>
+          <th>Ubicación</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in maquinas %}
+        <tr>
+          <td class="code">{{ m.codigo }}</td>
+          <td>{{ m.nombre }}</td>
+          <td>{{ m.tipo or '-' }}</td>
+          <td>{{ m.ubicacion or '-' }}</td>
+          <td><span class="badge badge-{{ m.estado }}">{{ m.estado }}</span></td>
+          <td>
+            <a href="{{ url_for('editar_maquina', maquina_id=m.id) }}" class="btn btn-sm btn-secondary">Editar</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-state"><p>Sin máquinas registradas.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

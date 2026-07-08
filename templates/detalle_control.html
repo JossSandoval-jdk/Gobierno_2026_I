@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Control {{ control.id }} · MEA01{% endblock %}
+{% block page_title %}Detalle de Control de Calidad{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-heading">Control #{{ control.id }}</div>
+        <div class="page-sub">
+            Lote <span class="code" style="font-size:14px">{{ control.codigo_lote }}</span> —
+            {{ control.producto }}
+        </div>
+    </div>
+    <div style="display:flex;gap:10px">
+        <span class="badge badge-{{ control.estado_control }}" style="font-size:14px;padding:8px 16px">
+            {{ control.estado_control.replace('_',' ').upper() }}
+        </span>
+        <a href="{{ url_for('controles') }}" class="btn btn-secondary">← Controles</a>
+    </div>
+</div>
+
+<div class="detail-grid" style="margin-bottom:24px">
+    <div class="card">
+        <div class="card-title" style="margin-bottom:14px">Información General</div>
+        <div class="detail-row">
+            <span class="detail-key">Fecha de control</span>
+            <span class="detail-value">{{ control.fecha_control }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-key">Inspector</span>
+            <span class="detail-value">{{ control.inspector }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-key">Lote</span>
+            <span class="detail-value">
+                <a href="{{ url_for('detalle_lote', lote_id=control.lote_id) }}" class="code">
+                    {{ control.codigo_lote }}
+                </a>
+            </span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-key">Producto</span>
+            <span class="detail-value">{{ control.producto }}</span>
+        </div>
+        {% if control.observaciones %}
+        <div class="detail-row">
+            <span class="detail-key">Observaciones</span>
+            <span class="detail-value" style="max-width:200px;text-align:right;font-size:12.5px">{{ control.observaciones }}</span>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+        <div style="font-size:56px;margin-bottom:8px">
+            {% if control.estado_control == 'conforme' %}✅
+            {% elif control.estado_control == 'no_conforme' %}❌
+            {% else %}⚠️{% endif %}
+        </div>
+        <div style="font-size:20px;font-weight:800;color:
+            {% if control.estado_control=='conforme' %}var(--verde)
+            {% elif control.estado_control=='no_conforme' %}var(--rojo)
+            {% else %}var(--acento){% endif %}">
+            {{ control.estado_control.replace('_',' ').upper() }}
+        </div>
+        <div style="font-size:12px;color:var(--gris-500);margin-top:6px">
+            {{ resultados|selectattr('conforme','equalto',0)|list|length }} parámetros no conformes de {{ resultados|length }}
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><div class="card-title">Resultados por Parámetro</div></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Parámetro</th><th>Categoría</th><th>Rango</th>
+                <th>Valor obtenido</th><th>Resultado</th><th>Observación</th>
+            </tr></thead>
+            <tbody>
+            {% for r in resultados %}
+            <tr style="{% if not r.conforme %}background:#fff8f8{% endif %}">
+                <td>
+                    <strong>{{ r.parametro }}</strong>
+                    {% if r.critico %}
+                    <span class="badge badge-critico" style="font-size:10px;margin-left:6px">★ CCP</span>
+                    {% endif %}
+                </td>
+                <td><span style="font-size:11px;color:var(--gris-500)">{{ r.categoria }}</span></td>
+                <td style="font-family:var(--mono);font-size:12px">
+                    {% if r.valor_min is not none and r.valor_max is not none %}{{ r.valor_min }}–{{ r.valor_max }} {{ r.unidad or '' }}
+                    {% elif r.valor_max is not none %}≤ {{ r.valor_max }} {{ r.unidad or '' }}
+                    {% elif r.valor_min is not none %}≥ {{ r.valor_min }} {{ r.unidad or '' }}
+                    {% else %}—{% endif %}
+                </td>
+                <td style="font-family:var(--mono);font-weight:600">
+                    {{ r.valor_obtenido or '—' }} {{ r.unidad or '' if r.valor_obtenido else '' }}
+                </td>
+                <td>
+                    {% if r.conforme %}
+                    <span style="color:var(--verde);font-weight:700">✓ Conforme</span>
+                    {% else %}
+                    <span style="color:var(--rojo);font-weight:700">✗ No conforme</span>
+                    {% endif %}
+                </td>
+                <td style="font-size:12.5px;color:var(--gris-500)">{{ r.observacion or '—' }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

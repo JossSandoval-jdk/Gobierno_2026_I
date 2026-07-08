@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Nueva Ejecución · AGROLAC{% endblock %}
+{% block page_title %}Nueva Ejecución{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form method="POST">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Lote</label>
+        <select name="lote_id" required>
+          <option value="">Seleccionar...</option>
+          {% for l in lotes %}
+          <option value="{{ l.id }}">{{ l.codigo_lote }} — {{ l.producto }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Proceso</label>
+        <select name="proceso_id" required>
+          <option value="">Seleccionar...</option>
+          {% for p in procesos %}
+          <option value="{{ p.id }}">{{ p.nombre }} ({{ p.producto }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Responsable</label>
+        <input name="responsable" value="{{ session.get('user_nombre', '') }}" required>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Iniciar Ejecución</button>
+      <a href="{{ url_for('ejecuciones') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

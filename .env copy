@@ -1,0 +1,6 @@
+DB_HOST=localhost
+DB_PORT=3309
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=agrolac
+SECRET_KEY=agrolac_mea01_2026

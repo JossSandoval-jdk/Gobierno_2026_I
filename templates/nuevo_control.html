@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Nuevo Control · MEA01{% endblock %}
+{% block page_title %}Registrar Control de Calidad{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-heading">Nuevo Control de Calidad</div>
+        <div class="page-sub">Registro HACCP — los parámetros en rojo son puntos críticos de control</div>
+    </div>
+    <a href="{{ url_for('controles') }}" class="btn btn-secondary">← Volver</a>
+</div>
+
+<form method="POST" action="{{ url_for('nuevo_control') }}">
+    <div class="card" style="margin-bottom:18px">
+        <div class="card-header"><div class="card-title">Datos Generales</div></div>
+        <div class="form-grid-3">
+            <div class="form-group">
+                <label for="lote">Lote de producción *</label>
+                <select id="lote" name="lote_id" required>
+                    <option value="">— Seleccionar lote —</option>
+                    {% for l in lotes %}
+                    <option value="{{ l.id }}" {% if request.args.get('lote')|int == l.id %}selected{% endif %}>
+                        {{ l.codigo_lote }} — {{ l.producto }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="fecha">Fecha y hora del control *</label>
+                <input type="datetime-local" id="fecha" name="fecha_control" value="{{ ahora }}" required>
+            </div>
+            <div class="form-group">
+                <label for="inspector">Inspector *</label>
+                <input type="text" id="inspector" name="inspector" placeholder="Nombre del inspector" required>
+            </div>
+            <div class="form-group full">
+                <label for="obs">Observaciones generales</label>
+                <textarea id="obs" name="observaciones" placeholder="Observaciones del control…"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <div class="card-title">Parámetros de Control — HACCP</div>
+                <div class="card-sub">
+                    <span style="color:var(--rojo);font-weight:600">★ Crítico HACCP</span> ·
+                    Marcar "Conforme" si el valor está dentro del rango permitido
+                </div>
+            </div>
+        </div>
+
+        <table class="params-table">
+            <thead><tr>
+                <th>Parámetro</th>
+                <th>Categoría</th>
+                <th>Rango permitido</th>
+                <th>Valor obtenido</th>
+                <th style="text-align:center">¿Conforme?</th>
+                <th>Observación</th>
+            </tr></thead>
+            <tbody>
+            {% for p in parametros %}
+            <tr class="{% if p.critico %}critico-row{% endif %}">
+                <td>
+                    <input type="hidden" name="parametro_id[]" value="{{ p.id }}">
+                    <strong style="font-size:13px">{{ p.nombre }}</strong>
+                    {% if p.critico %}
+                    <span class="badge badge-critico" style="margin-left:6px;font-size:10px">★ CCP</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span style="font-size:11px;text-transform:capitalize;color:var(--gris-500)">
+                        {{ p.categoria }}
+                    </span>
+                </td>
+                <td style="font-family:var(--mono);font-size:12px;color:var(--gris-700)">
+                    {% if p.valor_min is not none and p.valor_max is not none %}
+                        {{ p.valor_min }} – {{ p.valor_max }} {{ p.unidad or '' }}
+                    {% elif p.valor_max is not none %}
+                        ≤ {{ p.valor_max }} {{ p.unidad or '' }}
+                    {% elif p.valor_min is not none %}
+                        ≥ {{ p.valor_min }} {{ p.unidad or '' }}
+                    {% else %}
+                        Evaluación sensorial
+                    {% endif %}
+                </td>
+                <td>
+                    <input type="text" name="valor[]"
+                           placeholder="{{ p.unidad or 'ingresar' }}"
+                           style="width:130px;font-family:var(--mono)">
+                </td>
+                <td style="text-align:center">
+                    <input type="checkbox" class="check-conforme"
+                           name="conforme[]" value="{{ p.id }}" checked
+                           title="Marcar si este parámetro es conforme">
+                </td>
+                <td>
+                    <input type="text" name="obs_param[]"
+                           placeholder="Observación (opcional)"
+                           style="font-size:12px">
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="background:var(--gris-50);border-radius:8px;padding:14px 16px;margin-top:16px">
+            <div style="font-size:12px;color:var(--gris-700);font-weight:600;margin-bottom:6px">
+                ⓘ REGLA DE DETERMINACIÓN AUTOMÁTICA
+            </div>
+            <div style="font-size:12px;color:var(--gris-500)">
+                Si <strong>uno o más parámetros</strong> no están conformes → el control se clasifica como
+                <strong style="color:var(--rojo)">NO CONFORME</strong> y el lote cambia de estado automáticamente.
+                Si todos son conformes → el control es <strong style="color:var(--verde)">CONFORME</strong>.
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">✓ Guardar Control</button>
+            <a href="{{ url_for('controles') }}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </div>
+</form>
+{% endblock %}

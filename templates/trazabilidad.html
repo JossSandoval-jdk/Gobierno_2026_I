@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block title %}Trazabilidad · MEA01{% endblock %}
+{% block page_title %}Trazabilidad de Calidad{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-heading">Trazabilidad</div>
+        <div class="page-sub">Estado general de parámetros, laboratorio e informes de calidad</div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Parámetros de Muestras</div></div>
+    <canvas id="chart-params" height="200"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Laboratorio e Informes</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <div style="font-size:11px;font-weight:600;color:var(--gris-500);text-transform:uppercase;margin-bottom:8px;">Lab</div>
+        <canvas id="chart-lab" height="120"></canvas>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:600;color:var(--gris-500);text-transform:uppercase;margin-bottom:8px;">Informes</div>
+        <canvas id="chart-informes" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px;">
+    <div class="card" style="text-align:center;padding:20px">
+        <div style="font-size:11px;color:var(--gris-500);font-weight:600;text-transform:uppercase;letter-spacing:.05em">
+            Trazabilidad completa
+        </div>
+        <div style="font-size:36px;font-weight:800;color:var(--verde);margin:8px 0">
+            {{ stats.trazabilidad_completa }}
+        </div>
+        <div style="font-size:12px;color:var(--gris-500)">de {{ stats.total_lotes }} lotes</div>
+    </div>
+    <div class="card" style="text-align:center;padding:20px">
+        <div style="font-size:11px;color:var(--gris-500);font-weight:600;text-transform:uppercase;letter-spacing:.05em">
+            Cobertura de control
+        </div>
+        <div style="font-size:36px;font-weight:800;color:var(--azul);margin:8px 0">
+            {% if stats.total_lotes > 0 %}{{ (stats.con_control * 100 / stats.total_lotes) | round(1) }}%{% else %}0%{% endif %}
+        </div>
+        <div style="font-size:12px;color:var(--gris-500)">lotes con controles</div>
+    </div>
+    <div class="card" style="text-align:center;padding:20px">
+        <div style="font-size:11px;color:var(--gris-500);font-weight:600;text-transform:uppercase;letter-spacing:.05em">
+            Incidencias abiertas
+        </div>
+        <div style="font-size:36px;font-weight:800;color:{{ 'var(--rojo)' if stats.con_incidencias > 0 else 'var(--verde)' }};margin:8px 0">
+            {{ stats.con_incidencias }}
+        </div>
+        <div style="font-size:12px;color:var(--gris-500)">requieren seguimiento</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><div class="card-title">Lotes</div><div style="font-size:13px;color:var(--gris-500)">{{ total }} registros</div></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th></th>
+                <th>Código</th>
+                <th>Producto</th>
+                <th>Fecha</th>
+                <th>Controles</th>
+                <th>NC</th>
+                <th>Incidencias</th>
+                <th>Estado</th>
+            </tr></thead>
+            <tbody>
+            {% for d in datos %}
+            {% set color =
+                'dot-verde' if d.estado_lote in ('conforme','liberado')
+                else 'dot-rojo' if d.estado_lote == 'no_conforme'
+                else 'dot-acento' if d.estado_lote == 'pendiente_control'
+                else 'dot-azul' if d.estado_lote == 'en_proceso'
+                else 'dot-gris'
+            %}
+            <tr>
+                <td><span class="traza-dot {{ color }}"></span></td>
+                <td class="code">{{ d.codigo_lote }}</td>
+                <td>{{ d.producto }}</td>
+                <td>{{ d.fecha_produccion }}</td>
+                <td><span style="background:var(--gris-100);padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600">{{ d.n_controles }}</span></td>
+                <td>{% if d.controles_nc and d.controles_nc > 0 %}<span style="color:var(--rojo);font-weight:700">{{ d.controles_nc }}</span>{% else %}<span style="color:var(--verde)">0</span>{% endif %}</td>
+                <td>{% if d.incidencias_abiertas and d.incidencias_abiertas > 0 %}<span style="color:var(--rojo);font-weight:700">{{ d.incidencias_abiertas }}</span>{% else %}<span style="color:var(--verde)">0</span>{% endif %}</td>
+                <td><span class="badge badge-{{ d.estado_lote }}">{{ d.estado_lote.replace('_',' ') }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8"><div class="empty-state"><div class="icon">⇌</div><p>No hay lotes registrados aún.</p></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if paginas|length > 1 %}
+    <div class="pagination">
+        {% if page > 1 %}
+        <a href="{{ url_for('trazabilidad', page=page-1) }}" class="page-link">← Anterior</a>
+        {% endif %}
+        {% for p in paginas %}
+        <a href="{{ url_for('trazabilidad', page=p) }}"
+           class="page-link {{ 'page-active' if p == page else '' }}">{{ p }}</a>
+        {% endfor %}
+        {% if page < paginas|length %}
+        <a href="{{ url_for('trazabilidad', page=page+1) }}" class="page-link">Siguiente →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function cargarDatos() {
+  try {
+    const res = await fetch('/api/trazabilidad/params');
+    const data = await res.json();
+    if (!data.parametros) return;
+    if (data.parametros.length > 0) {
+      new Chart(document.getElementById('chart-params'), {
+        type: 'bar',
+        data: {
+          labels: data.parametros.map(p => p.parametro),
+          datasets: [
+            { label: 'Conforme', data: data.parametros.map(p => p.conformes), backgroundColor: '#1A7A4A' },
+            { label: 'No conforme', data: data.parametros.map(p => p.no_conformes), backgroundColor: '#D63031' }
+          ]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } },
+          scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+      });
+    }
+    if (data.laboratorio.length > 0) {
+      new Chart(document.getElementById('chart-lab'), {
+        type: 'doughnut',
+        data: {
+          labels: data.laboratorio.map(l => l.resultado),
+          datasets: [{ data: data.laboratorio.map(l => l.total), backgroundColor: ['#1A7A4A', '#D63031'] }]
+        },
+        options: { plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+    if (data.informes.length > 0) {
+      new Chart(document.getElementById('chart-informes'), {
+        type: 'doughnut',
+        data: {
+          labels: data.informes.map(i => i.conclusion.replace('_',' ')),
+          datasets: [{ data: data.informes.map(i => i.total), backgroundColor: ['#1A7A4A', '#F0A500', '#D63031'] }]
+        },
+        options: { plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+
+  } catch(e) { console.error(e); }
+}
+document.addEventListener('DOMContentLoaded', cargarDatos);
+</script>
+{% endblock %}

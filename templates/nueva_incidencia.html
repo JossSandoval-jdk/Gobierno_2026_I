@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Nueva Incidencia · MEA01{% endblock %}
+{% block page_title %}Registrar Incidencia{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-heading">Nueva Incidencia / No Conformidad</div>
+        <div class="page-sub">Registre desviaciones detectadas en controles de calidad o producción</div>
+    </div>
+    <a href="{{ url_for('incidencias') }}" class="btn btn-secondary">← Volver</a>
+</div>
+
+<div class="card" style="max-width:700px">
+    <form method="POST" action="{{ url_for('nueva_incidencia') }}">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="lote">Lote afectado *</label>
+                <select id="lote" name="lote_id" required>
+                    <option value="">— Seleccionar lote —</option>
+                    {% for l in lotes %}
+                    <option value="{{ l.id }}">{{ l.codigo_lote }} — {{ l.producto }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="tipo">Tipo de incidencia *</label>
+                <select id="tipo" name="tipo" required>
+                    <option value="">— Seleccionar —</option>
+                    <option value="no_conformidad">No conformidad</option>
+                    <option value="observacion">Observación</option>
+                    <option value="accion_correctiva">Acción correctiva</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="param">Parámetro relacionado</label>
+                <select id="param" name="parametro_id">
+                    <option value="">— Sin parámetro específico —</option>
+                    {% for p in parametros %}
+                    <option value="{{ p.id }}">{{ p.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="resp">Responsable *</label>
+                <input type="text" id="resp" name="responsable"
+                       placeholder="Nombre del responsable" required>
+            </div>
+            <div class="form-group">
+                <label for="flim">Fecha límite de resolución</label>
+                <input type="date" id="flim" name="fecha_limite" value="{{ hoy }}">
+            </div>
+            <div class="form-group full">
+                <label for="desc">Descripción de la incidencia *</label>
+                <textarea id="desc" name="descripcion" rows="4" required
+                          placeholder="Describa con detalle la incidencia detectada, el valor obtenido y el rango esperado…"></textarea>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger">⚠ Registrar Incidencia</button>
+            <a href="{{ url_for('incidencias') }}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

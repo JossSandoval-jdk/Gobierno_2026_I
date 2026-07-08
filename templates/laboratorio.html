@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Laboratorio · AGROLAC{% endblock %}
+{% block page_title %}Laboratorio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-heading">Muestras en Laboratorio</div>
+    <div class="page-sub">Muestras enviadas a laboratorio externo pendientes de resultado</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Lote</th>
+          <th>Proceso</th>
+          <th>Tipo</th>
+          <th>Laboratorio</th>
+          <th>Fecha envío</th>
+          <th>Resultado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in muestras %}
+        <tr>
+          <td class="code">{{ m.codigo_lote }}</td>
+          <td>{{ m.proceso_nombre }}</td>
+          <td>{{ m.tipo_muestra }}</td>
+          <td>{{ m.laboratorio_nombre }}</td>
+          <td>{{ m.fecha_envio_lab }}</td>
+          <td><span class="badge badge-pendiente">Pendiente</span></td>
+          <td>
+            {% if session.get('user_rol') in ('inspector','asistente_calidad') %}
+            <button onclick="cerrarLab({{ m.id }})" class="btn btn-sm btn-primary">Cerrar Resultado</button>
+            {% endif %}
+            <a href="{{ url_for('detalle_muestra', muestra_id=m.id) }}" class="btn btn-sm btn-secondary">Ver</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-state"><p>Sin muestras pendientes de laboratorio.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="modal-lab" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center;">
+  <div style="background:#fff;padding:24px;border-radius:8px;max-width:400px;width:90%;">
+    <h3 style="margin-bottom:16px;">Cerrar Resultado de Laboratorio</h3>
+    <form id="form-cerrar-lab">
+      <input type="hidden" id="lab-muestra-id">
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Resultado</label>
+        <select id="lab-resultado" required>
+          <option value="conforme">Conforme</option>
+          <option value="no_conforme">No Conforme</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Fecha de resultado</label>
+        <input type="date" id="lab-fecha" required>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <button type="button" onclick="document.getElementById('modal-lab').style.display='none'" class="btn btn-secondary">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+async function cerrarLab(id) {
+  document.getElementById('lab-muestra-id').value = id;
+  document.getElementById('lab-fecha').value = new Date().toISOString().split('T')[0];
+  document.getElementById('modal-lab').style.display = 'flex';
+}
+document.getElementById('form-cerrar-lab').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const id = document.getElementById('lab-muestra-id').value;
+  const res = await fetch(`/muestras/${id}/cerrar-laboratorio`, {
+    method: 'PATCH',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ resultado: document.getElementById('lab-resultado').value, fecha_resultado_lab: document.getElementById('lab-fecha').value })
+  });
+  const json = await res.json();
+  if (json.error) { alert(json.error); } else { location.reload(); }
+});
+</script>
+{% endblock %}

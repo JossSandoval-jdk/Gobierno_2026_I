@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if proceso else 'Nuevo' }} Proceso · AGROLAC{% endblock %}
+{% block page_title %}{{ 'Editar' if proceso else 'Nuevo' }} Proceso{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form method="POST">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Nombre</label>
+        <input name="nombre" value="{{ proceso.nombre if proceso else '' }}" required>
+      </div>
+      <div class="form-group">
+        <label>Producto</label>
+        <select name="producto_id" required>
+          <option value="">Seleccionar...</option>
+          {% for prod in productos %}
+          <option value="{{ prod.id }}" {{ 'selected' if proceso and proceso.producto_id==prod.id else '' }}>{{ prod.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Descripción</label>
+        <textarea name="descripcion">{{ proceso.descripcion if proceso else '' }}</textarea>
+      </div>
+      <div class="form-group full">
+        <label>Máquinas del proceso</label>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:4px;">
+          {% for m in maquinas %}
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;text-transform:none;font-size:13px;">
+            <input type="checkbox" name="maquinas_ids" value="{{ m.id }}"
+              {{ 'checked' if proceso and m.id in selected_maquinas else '' }}>
+            {{ m.nombre }} ({{ m.codigo }})
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% if proceso %}
+      <div class="form-group">
+        <label>Activo</label>
+        <select name="activo">
+          <option value="1" {{ 'selected' if proceso.activo else '' }}>Sí</option>
+          <option value="0" {{ 'selected' if not proceso.activo else '' }}>No</option>
+        </select>
+      </div>
+      {% endif %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Guardar</button>
+      <a href="{{ url_for('procesos') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

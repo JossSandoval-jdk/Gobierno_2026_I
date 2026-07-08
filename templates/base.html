@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}MEA01 · AGROLAC{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">AG</div>
+    <div>
+      <div class="brand-name">AGROLAC</div>
+      <div class="brand-sub">Sistema MEA01</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint=='dashboard' %}active{% endif %}">
+      <span class="nav-icon">◈</span> Dashboard
+    </a>
+    <div class="nav-group">PRODUCCIÓN</div>
+    <a href="{{ url_for('lotes') }}" class="nav-item {% if 'lote' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">⬡</span> Lotes
+    </a>
+    <div class="nav-group">PROCESOS</div>
+    <a href="{{ url_for('ejecuciones') }}" class="nav-item {% if request.endpoint and 'ejecucion' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">▶</span> Ejecuciones
+    </a>
+    <a href="{{ url_for('maquinas') }}" class="nav-item {% if request.endpoint and 'maquina' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">⚙</span> Máquinas
+    </a>
+    <a href="{{ url_for('procesos') }}" class="nav-item {% if request.endpoint and 'proceso' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">↻</span> Procesos
+    </a>
+    <div class="nav-group">CALIDAD</div>
+    <a href="{{ url_for('controles') }}" class="nav-item {% if 'control' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">◎</span> Controles de Calidad
+    </a>
+    <a href="{{ url_for('incidencias') }}" class="nav-item {% if 'incidencia' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">⚠</span> Incidencias
+    </a>
+    <a href="{{ url_for('muestras') }}" class="nav-item {% if request.endpoint and 'muestra' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">◎</span> Muestras
+    </a>
+    <a href="{{ url_for('laboratorio') }}" class="nav-item {% if request.endpoint=='laboratorio' %}active{% endif %}">
+      <span class="nav-icon">🔬</span> Laboratorio
+    </a>
+    <a href="{{ url_for('informes') }}" class="nav-item {% if request.endpoint and 'informe' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">📋</span> Informes
+    </a>
+    <div class="nav-group">AUDITORÍAS</div>
+    <a href="{{ url_for('bpm_lista') }}" class="nav-item {% if 'bpm' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">✓</span> Auditorías BPM
+    </a>
+    {% if session.get('user_rol') in ('gerente_general', 'administrador') %}
+    <div class="nav-group">GERENCIA</div>
+    <a href="{{ url_for('gerencia') }}" class="nav-item {% if request.endpoint=='gerencia' %}active{% endif %}">
+      <span class="nav-icon">◆</span> Gerencia
+    </a>
+    {% endif %}
+    {% if session.get('user_rol') == 'administrador' %}
+    <div class="nav-group">SUPERVISIÓN</div>
+    <a href="{{ url_for('trazabilidad') }}" class="nav-item {% if request.endpoint=='trazabilidad' %}active{% endif %}">
+      <span class="nav-icon">⇌</span> Trazabilidad
+    </a>
+    <div class="nav-group">ADMINISTRACIÓN</div>
+    <a href="{{ url_for('usuarios') }}" class="nav-item {% if 'usuario' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">👤</span> Usuarios
+    </a>
+    {% endif %}
+  </nav>
+  <div class="sidebar-footer">
+    <div class="haccp-badge">✓ HACCP · DIGESA</div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+    <div class="topbar-meta">
+      <span class="topbar-date" id="js-date"></span>
+      <span class="topbar-role">
+        {{ session.get('user_rol', '').replace('_',' ').title() }}
+      </span>
+      <div class="topbar-user">
+        <span class="topbar-username">{{ session.get('user_nombre', '') }}</span>
+        <a href="{{ url_for('cambiar_password') }}" class="topbar-logout" style="margin-right:8px">🔑</a>
+        <a href="{{ url_for('logout') }}" class="topbar-logout">Salir</a>
+      </div>
+    </div>
+  </header>
+  <div class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<script src="{{ url_for('static', filename='js/base.js') }}"></script>
+{% block scripts %}{% endblock %}
+
+<!-- ALERTA MODAL -->
+<div id="alerta-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:#fff;padding:24px 32px;border-radius:8px;max-width:420px;text-align:center;">
+    <h2 id="alerta-titulo" style="color:#c0392b;">Atención requerida</h2>
+    <p id="alerta-mensaje" style="margin:16px 0;font-size:15px;"></p>
+    <button onclick="cerrarAlerta()" class="btn btn-primary">Entendido</button>
+  </div>
+</div>
+<script>
+let alertaActualId = null;
+const ROL_ACTUAL = "{{ session.get('user_rol', '') }}";
+
+async function revisarAlertasCriticas() {
+  if (!ROL_ACTUAL) return;
+  try {
+    const res = await fetch(`/alertas?rol=${ROL_ACTUAL}&estado=nueva&nivel=critico`);
+    const alertas = await res.json();
+    if (alertas.length > 0) {
+      alertaActualId = alertas[0].id;
+      document.getElementById('alerta-mensaje').textContent = alertas[0].mensaje;
+      document.getElementById('alerta-modal').style.display = 'flex';
+    }
+  } catch(e) {}
+}
+async function cerrarAlerta() {
+  if (!alertaActualId) { document.getElementById('alerta-modal').style.display = 'none'; return; }
+  await fetch(`/alertas/${alertaActualId}`, {
+    method: 'PATCH', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({estado: 'vista'})
+  });
+  document.getElementById('alerta-modal').style.display = 'none';
+}
+setInterval(revisarAlertasCriticas, 8000);
+revisarAlertasCriticas();
+</script>
+</body>
+</html>

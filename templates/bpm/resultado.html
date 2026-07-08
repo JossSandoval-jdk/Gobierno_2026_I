@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+{% block title %}Resultado {{ auditoria.codigo }} · MEA01{% endblock %}
+{% block page_title %}Resultado Auditoría BPM{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <div class="page-heading">Resultado — {{ auditoria.codigo }}</div>
+        <div class="page-sub">
+            {{ auditoria.fecha_auditoria }} · Responsable: {{ auditoria.responsable }} ·
+            Auditor: {{ auditoria.auditor }}
+        </div>
+    </div>
+    <div style="display:flex;gap:10px">
+        {% if auditoria.estado == 'borrador' %}
+        <a href="{{ url_for('bpm_evaluar', auditoria_id=auditoria.id) }}"
+           class="btn btn-primary">Continuar evaluación</a>
+        {% endif %}
+        <a href="{{ url_for('bpm_lista') }}" class="btn btn-secondary">← Lista</a>
+    </div>
+</div>
+
+<!-- RESULTADO PRINCIPAL -->
+{% set pct = auditoria.porcentaje|float %}
+{% set col =
+    '#1A7A4A' if pct >= 95
+    else '#2D6BE4' if pct >= 80
+    else '#F0A500' if pct >= 60
+    else '#9B59B6' if pct >= 40
+    else '#D63031'
+%}
+{% set bg =
+    'EAF5EE' if pct >= 95
+    else 'EEF4FF' if pct >= 80
+    else 'FFF8E1' if pct >= 60
+    else 'F5EEF8' if pct >= 40
+    else 'FFF0F0'
+%}
+
+<div style="background:linear-gradient(135deg,{{ col }},{{ col }}cc);
+            border-radius:var(--radius);padding:28px 32px;color:#fff;
+            margin-bottom:24px;display:flex;align-items:center;
+            justify-content:space-between;gap:24px;flex-wrap:wrap">
+    <div>
+        <div style="font-size:11px;opacity:.75;font-weight:600;letter-spacing:.06em;text-transform:uppercase">
+            Resultado Final — Auditoría BPM · DIGESA
+        </div>
+        <div style="font-size:26px;font-weight:800;margin:8px 0">
+            {{ auditoria.calificativo or '—' }}
+        </div>
+        <div style="font-size:14px;opacity:.85">
+            PTO: {{ auditoria.puntaje_obtenido }} /
+            {{ auditoria.puntaje_total_pt - auditoria.puntaje_no_aplica }} pts
+            (PT={{ auditoria.puntaje_total_pt }},
+             PNA={{ auditoria.puntaje_no_aplica }})
+        </div>
+        <div style="font-size:13px;opacity:.75;margin-top:4px">
+            Fórmula: ((PTO) / (PT – PNA)) × 100
+        </div>
+    </div>
+    <div style="text-align:center">
+        <div style="font-size:72px;font-weight:900;line-height:1">
+            {{ "%.1f"|format(pct) }}%
+        </div>
+        <div style="margin-top:8px">
+            <div style="background:rgba(255,255,255,.25);border-radius:20px;height:12px;width:220px;overflow:hidden">
+                <div style="background:#fff;height:100%;border-radius:20px;width:{{ [pct,100]|min }}%"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Fórmula visual -->
+<div class="card" style="margin-bottom:24px">
+    <div class="card-header"><div class="card-title">Cálculo del Porcentaje de Cumplimiento</div></div>
+    <div style="display:flex;align-items:center;gap:0;flex-wrap:wrap;justify-content:center;
+                padding:12px 0;font-size:15px">
+        <div style="text-align:center;padding:12px 20px;background:var(--verde-soft);border-radius:8px;min-width:90px">
+            <div style="font-size:26px;font-weight:800;color:var(--verde)">{{ auditoria.puntaje_obtenido }}</div>
+            <div style="font-size:11px;color:var(--gris-500);font-weight:600">PTO (Obtenido)</div>
+        </div>
+        <div style="font-size:28px;color:var(--gris-300);padding:0 12px">/</div>
+        <div style="text-align:center;padding:12px 20px;background:var(--gris-100);border-radius:8px;min-width:90px">
+            <div style="font-size:26px;font-weight:800;color:var(--gris-700)">
+                {{ auditoria.puntaje_total_pt - auditoria.puntaje_no_aplica }}
+            </div>
+            <div style="font-size:11px;color:var(--gris-500);font-weight:600">PT – PNA</div>
+        </div>
+        <div style="font-size:28px;color:var(--gris-300);padding:0 12px">×100 =</div>
+        <div style="text-align:center;padding:12px 20px;border:2px solid {{ col }};border-radius:8px;min-width:90px">
+            <div style="font-size:26px;font-weight:800;color:{{ col }}">{{ "%.2f"|format(pct) }}%</div>
+            <div style="font-size:11px;color:var(--gris-500);font-weight:600">% CUMPLIMIENTO</div>
+        </div>
+    </div>
+</div>
+
+<!-- Desglose por sección -->
+<div class="card" style="margin-bottom:24px">
+    <div class="card-header">
+        <div class="card-title">Desglose por Sección</div>
+    </div>
+    <canvas id="chartSecciones" height="120" style="margin-bottom:18px"></canvas>
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Sec.</th><th>Nombre</th>
+                <th>Cumple</th><th>No cumple</th><th>No aplica</th>
+                <th>Pts obtenidos</th><th>Pts máximos</th><th>% Sección</th>
+            </tr></thead>
+            <tbody>
+            {% for s in secciones %}
+            {% set den = s.pts_max - s.pts_na %}
+            {% set pct_sec = (s.pts_ok * 100 / den)|round(1) if den > 0 else 0 %}
+            <tr>
+                <td>
+                    <span style="background:var(--gris-900);color:#fff;font-weight:800;
+                                 padding:2px 8px;border-radius:4px;font-size:12px">
+                        {{ s.codigo }}
+                    </span>
+                </td>
+                <td style="font-size:13px;max-width:200px">{{ s.nombre }}</td>
+                <td style="color:var(--verde);font-weight:700">{{ s.n_cumple }}</td>
+                <td style="color:var(--rojo);font-weight:700">{{ s.n_nc }}</td>
+                <td style="color:var(--gris-500)">{{ s.n_na }}</td>
+                <td style="font-family:var(--mono);font-weight:700">{{ s.pts_ok }}</td>
+                <td style="font-family:var(--mono);color:var(--gris-500)">{{ den }}</td>
+                <td>
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <div class="meter-bar" style="width:70px">
+                            <div class="meter-fill {% if pct_sec >= 80 %}verde{% elif pct_sec >= 60 %}acento{% else %}rojo{% endif %}"
+                                 style="width:{{ pct_sec }}%"></div>
+                        </div>
+                        <span style="font-weight:700;font-size:13px">{{ pct_sec }}%</span>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Plan de acción — ítems no conformes -->
+{% if no_conformes %}
+<div class="card" style="margin-bottom:24px">
+    <div class="card-header">
+        <div>
+            <div class="card-title" style="color:var(--rojo)">
+                ⚠ Plan de Acción — {{ no_conformes|length }} Requisito{{ 's' if no_conformes|length != 1 }} No Conformes
+            </div>
+            <div class="card-sub">Estos ítems requieren acciones correctivas antes de la próxima auditoría</div>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>#</th><th>Sección</th><th>Descripción del Requisito</th>
+                <th>Puntaje perdido</th><th>Observación</th>
+            </tr></thead>
+            <tbody>
+            {% for nc in no_conformes %}
+            <tr style="border-left:3px solid var(--rojo)">
+                <td style="font-weight:800;color:var(--rojo)">{{ nc.numero }}</td>
+                <td style="font-size:12px;color:var(--gris-500);white-space:nowrap">{{ nc.seccion[:20] }}</td>
+                <td style="font-size:12.5px;max-width:300px;line-height:1.4">
+                    {{ nc.descripcion[:120] }}{% if nc.descripcion|length > 120 %}…{% endif %}
+                </td>
+                <td>
+                    <span style="color:var(--rojo);font-weight:800;font-size:14px">
+                        -{{ nc.puntaje }} pt{{ 's' if nc.puntaje > 1 }}
+                    </span>
+                </td>
+                <td style="font-size:12.5px;color:var(--gris-500)">
+                    {{ nc.observacion or '—' }}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:32px;margin-bottom:24px;
+                          border:2px solid var(--verde)">
+    <div style="font-size:48px">🏆</div>
+    <div style="font-size:18px;font-weight:700;color:var(--verde);margin-top:10px">
+        ¡Sin no conformidades!
+    </div>
+    <div style="font-size:13px;color:var(--gris-500);margin-top:4px">
+        AGROLAC cumple el 100% de los requisitos evaluados.
+    </div>
+</div>
+{% endif %}
+
+<!-- Datos de cabecera (para imprimir) -->
+<div class="card" style="margin-bottom:18px">
+    <div class="card-header"><div class="card-title">Datos de la Auditoría</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0">
+        {% for lbl, val in [
+            ('Código auditoría', auditoria.codigo),
+            ('Fecha', auditoria.fecha_auditoria|string),
+            ('Responsable del establecimiento', auditoria.responsable),
+            ('Teléfono', auditoria.telefono or '—'),
+            ('E-mail', auditoria.email or '—'),
+            ('Auditor / Inspector', auditoria.auditor),
+            ('Motivo de la inspección', auditoria.motivo),
+            ('Observaciones', auditoria.observaciones or '—'),
+        ] %}
+        <div class="detail-row" style="padding:10px 16px">
+            <span class="detail-key">{{ lbl }}</span>
+            <span class="detail-value" style="max-width:250px;text-align:right;font-size:13px">{{ val }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Escala referencia -->
+<div style="background:var(--gris-50);border-radius:var(--radius);padding:16px 20px;
+            display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+    <span style="font-size:11px;font-weight:700;color:var(--gris-500);text-transform:uppercase">Escala:</span>
+    {% for cal, color, rango in [
+        ('EXCELENTE','#1A7A4A','≥ 95%'),('MUY BUENO','#2D6BE4','80–94%'),
+        ('BUENO','#F0A500','60–79%'),('REGULAR','#9B59B6','40–59%'),
+        ('DEFICIENTE','#D63031','< 40%')
+    ] %}
+    <span style="font-size:12px;font-weight:700;color:{{ color }};
+                 background:{{ color }}15;border:1.5px solid {{ color }};
+                 padding:3px 10px;border-radius:20px">
+        {{ cal }} {{ rango }}
+    </span>
+    {% endfor %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Inyectar datos para resultado_bpm.js
+window.BPM_SEC_LABELS = [{% for s in secciones %}"{{ s.codigo }}: {{ s.nombre[:15] }}",{% endfor %}];
+window.BPM_SEC_OK  = [{% for s in secciones %}{{ s.pts_ok }},{% endfor %}];
+window.BPM_SEC_NC  = [{% for s in secciones %}{{ (s.pts_max - s.pts_na) - s.pts_ok }},{% endfor %}];
+</script>
+<script src="{{ url_for('static', filename='js/resultado_bpm.js') }}"></script>
+{% endblock %}

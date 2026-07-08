@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Ejecuciones · AGROLAC{% endblock %}
+{% block page_title %}Ejecuciones de Proceso{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-heading">Ejecuciones</div>
+    <div class="page-sub">Solo un proceso activo a la vez en todo el sistema</div>
+  </div>
+  <a href="{{ url_for('nueva_ejecucion') }}" class="btn btn-primary">+ Nueva Ejecución</a>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for cat, msg in messages %}
+<div class="alert alert-{{ cat }}">{{ msg }}</div>
+{% endfor %}
+{% endwith %}
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Lote</th>
+          <th>Proceso</th>
+          <th>Máquina</th>
+          <th>Turno</th>
+          <th>Estado</th>
+          <th>Inicio</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in ejecuciones %}
+        <tr>
+          <td class="code">{{ e.codigo_lote }}</td>
+          <td>{{ e.proceso_nombre }}</td>
+          <td>{{ e.maquina_nombre }}</td>
+          <td>{{ e.turno }}/{{ e.fecha_turno }}</td>
+          <td><span class="badge badge-{{ e.estado }}">{{ e.estado.replace('_',' ') }}</span></td>
+          <td>{{ e.fecha_inicio or '-' }}</td>
+          <td>
+            <a href="{{ url_for('detalle_ejecucion', ejecucion_id=e.id) }}" class="btn btn-sm btn-secondary">Ver</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-state"><p>Sin ejecuciones registradas.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

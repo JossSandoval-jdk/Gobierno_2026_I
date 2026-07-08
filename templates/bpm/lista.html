@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block title %}Auditorías BPM · MEA01{% endblock %}
+{% block page_title %}Auditorías BPM — DIGESA{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <div class="page-heading">Auditorías de Buenas Prácticas de Manufactura</div>
+        <div class="page-sub">Formulario oficial DIGESA — 32 requisitos · Puntaje total: 60 pts</div>
+    </div>
+    <a href="{{ url_for('bpm_nueva') }}" class="btn btn-primary">+ Nueva Auditoría</a>
+</div>
+
+<!-- KPIs BPM -->
+<div class="kpi-grid" style="margin-bottom:24px">
+    <div class="kpi-card azul">
+        <div class="kpi-label">Total Auditorías</div>
+        <div class="kpi-value">{{ stats.total or 0 }}</div>
+        <div class="kpi-sub">Registradas en el sistema</div>
+    </div>
+    <div class="kpi-card verde">
+        <div class="kpi-label">Finalizadas</div>
+        <div class="kpi-value">{{ stats.finalizadas or 0 }}</div>
+        <div class="kpi-sub">Con calificativo definitivo</div>
+    </div>
+    <div class="kpi-card acento">
+        <div class="kpi-label">Promedio Conformidad</div>
+        <div class="kpi-value">
+            {% if stats.prom_pct %}{{ "%.1f"|format(stats.prom_pct) }}%{% else %}—{% endif %}
+        </div>
+        <div class="kpi-sub">Meta BPM ≥ 80%</div>
+    </div>
+    <div class="kpi-card verde">
+        <div class="kpi-label">Calificativo Excelente</div>
+        <div class="kpi-value">{{ stats.excelentes or 0 }}</div>
+        <div class="kpi-sub">Auditorías con ≥ 95%</div>
+    </div>
+</div>
+
+<!-- Gráfico histórico (solo si hay datos) -->
+{% if stats.finalizadas and stats.finalizadas > 0 %}
+<div class="card" style="margin-bottom:24px">
+    <div class="card-header">
+        <div>
+            <div class="card-title">Tendencia Histórica de Conformidad BPM</div>
+            <div class="card-sub">Porcentaje obtenido por auditoría — Meta ≥ 80%</div>
+        </div>
+    </div>
+    <canvas id="chartBpmHistorial" height="100"></canvas>
+</div>
+{% endif %}
+
+<!-- Tabla de auditorías -->
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Código</th>
+                <th>Fecha</th>
+                <th>Responsable</th>
+                <th>Auditor</th>
+                <th>Motivo</th>
+                <th>PTO</th>
+                <th>% Cumplimiento</th>
+                <th>Calificativo</th>
+                <th>Estado</th>
+                <th></th>
+            </tr></thead>
+            <tbody>
+            {% for a in auditorias %}
+            <tr>
+                <td><span class="code">{{ a.codigo }}</span></td>
+                <td>{{ a.fecha_auditoria }}</td>
+                <td>{{ a.responsable }}</td>
+                <td>{{ a.auditor }}</td>
+                <td style="font-size:12px;color:var(--gris-500);max-width:160px">
+                    {{ a.motivo[:50] }}{% if a.motivo|length > 50 %}…{% endif %}
+                </td>
+                <td style="font-family:var(--mono);font-weight:600">
+                    {{ a.puntaje_obtenido }}/{{ a.puntaje_total_pt - a.puntaje_no_aplica }}
+                </td>
+                <td>
+                    {% if a.estado == 'finalizada' %}
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <div class="meter-bar" style="width:80px">
+                            <div class="meter-fill {% if a.porcentaje >= 80 %}verde{% elif a.porcentaje >= 60 %}acento{% else %}rojo{% endif %}"
+                                 style="width:{{ a.porcentaje }}%"></div>
+                        </div>
+                        <span style="font-weight:700;font-size:13px">{{ a.porcentaje }}%</span>
+                    </div>
+                    {% else %}
+                    <span style="color:var(--gris-300)">—</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if a.calificativo %}
+                    <span class="badge
+                        {% if a.calificativo == 'EXCELENTE' %}badge-liberado
+                        {% elif a.calificativo == 'MUY BUENO' %}badge-conforme
+                        {% elif a.calificativo == 'BUENO' %}badge-observado
+                        {% elif a.calificativo == 'REGULAR' %}badge-en_proceso
+                        {% else %}badge-no_conforme{% endif %}">
+                        {{ a.calificativo }}
+                    </span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    <span class="badge badge-{{ 'conforme' if a.estado == 'finalizada' else 'en_proceso' }}">
+                        {{ a.estado }}
+                    </span>
+                </td>
+                <td style="white-space:nowrap">
+                    {% if a.estado == 'borrador' %}
+                    <a href="{{ url_for('bpm_evaluar', auditoria_id=a.id) }}"
+                       class="btn btn-primary btn-sm">Continuar</a>
+                    {% else %}
+                    <a href="{{ url_for('bpm_resultado', auditoria_id=a.id) }}"
+                       class="btn btn-secondary btn-sm">Ver resultado</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="10">
+                <div class="empty-state">
+                    <div class="icon">✓</div>
+                    <p>No hay auditorías BPM registradas.
+                       <a href="{{ url_for('bpm_nueva') }}">Crear la primera</a>
+                    </p>
+                </div>
+            </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Escala de calificativos -->
+<div class="card" style="margin-top:18px">
+    <div class="card-header"><div class="card-title">Escala de Calificativos BPM — DIGESA</div></div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:4px">
+        {% for cal, color, rango in [
+            ('EXCELENTE','#1A7A4A','≥ 95%'),
+            ('MUY BUENO','#2D6BE4','80 – 94%'),
+            ('BUENO',    '#F0A500','60 – 79%'),
+            ('REGULAR',  '#9B59B6','40 – 59%'),
+            ('DEFICIENTE','#D63031','< 40%')
+        ] %}
+        <div style="background:{{ color }}15;border:2px solid {{ color }};border-radius:8px;padding:12px;text-align:center">
+            <div style="font-size:11px;font-weight:700;color:{{ color }};letter-spacing:.04em">{{ cal }}</div>
+            <div style="font-size:18px;font-weight:800;color:{{ color }};margin-top:4px">{{ rango }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if stats.finalizadas and stats.finalizadas > 0 %}
+<script src="{{ url_for('static', filename='js/bpm_lista.js') }}"></script>
+{% endif %}
+{% endblock %}

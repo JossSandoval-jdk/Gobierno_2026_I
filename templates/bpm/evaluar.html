@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block title %}Evaluar {{ auditoria.codigo }} · MEA01{% endblock %}
+{% block page_title %}Auditoría {{ auditoria.codigo }}{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <div class="page-heading">Evaluación BPM — {{ auditoria.codigo }}</div>
+        <div class="page-sub">
+            Responsable: <strong>{{ auditoria.responsable }}</strong> ·
+            Auditor: <strong>{{ auditoria.auditor }}</strong> ·
+            Fecha: <strong>{{ auditoria.fecha_auditoria }}</strong>
+        </div>
+    </div>
+    <div style="display:flex;gap:10px">
+        <span class="badge badge-{{ 'conforme' if auditoria.estado=='finalizada' else 'en_proceso' }}"
+              style="font-size:13px;padding:6px 14px">{{ auditoria.estado }}</span>
+        <a href="{{ url_for('bpm_lista') }}" class="btn btn-secondary">← Volver</a>
+    </div>
+</div>
+
+<!-- Instrucciones -->
+<div style="background:var(--verde-soft);border-left:4px solid var(--verde);
+            border-radius:8px;padding:14px 18px;margin-bottom:22px;
+            display:flex;gap:24px;flex-wrap:wrap">
+    <div style="font-size:13px;color:var(--verde-dark)">
+        <strong>CUMPLE</strong> — El requisito se cumple completamente
+    </div>
+    <div style="font-size:13px;color:var(--rojo)">
+        <strong>NO CUMPLE</strong> — El requisito no se cumple o es deficiente
+    </div>
+    <div style="font-size:13px;color:var(--gris-500)">
+        <strong>NO APLICA</strong> — El requisito no aplica para este establecimiento
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('bpm_evaluar', auditoria_id=auditoria.id) }}" id="form-bpm">
+
+{% for sec_cod, sec_data in secciones.items() %}
+<div class="card" style="margin-bottom:18px" id="sec-{{ sec_cod }}">
+
+    <!-- Cabecera de sección -->
+    <div style="background:var(--gris-900);color:#fff;
+                margin:-24px -24px 18px -24px;padding:14px 24px;
+                border-radius:var(--radius) var(--radius) 0 0;
+                display:flex;align-items:center;justify-content:space-between">
+        <div>
+            <span style="background:var(--acento);color:var(--gris-900);
+                         font-weight:800;font-size:13px;padding:3px 10px;
+                         border-radius:4px;margin-right:10px">{{ sec_cod }}</span>
+            <span style="font-weight:700;font-size:14px">{{ sec_data.nombre }}</span>
+        </div>
+        <span style="font-size:11px;opacity:.6">
+            {{ sec_data.requisitos|length }} requisito{{ 's' if sec_data.requisitos|length != 1 }}
+        </span>
+    </div>
+
+    <!-- Requisitos de la sección -->
+    {% for req in sec_data.requisitos %}
+    <div class="req-row" id="req-{{ req.req_id }}"
+         style="border:1px solid var(--gris-100);border-radius:8px;
+                padding:16px 18px;margin-bottom:12px;transition:border-color .2s">
+        <input type="hidden" name="requisito_id[]" value="{{ req.req_id }}">
+
+        <!-- Número + puntaje + descripción -->
+        <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:12px">
+            <div style="min-width:36px;height:36px;background:var(--gris-900);color:#fff;
+                        border-radius:50%;display:flex;align-items:center;justify-content:center;
+                        font-weight:800;font-size:13px;flex-shrink:0">
+                {{ req.numero }}
+            </div>
+            <div style="flex:1">
+                <p style="font-size:13.5px;color:var(--gris-900);line-height:1.5;margin-bottom:6px">
+                    {{ req.descripcion }}
+                </p>
+                <span style="font-size:11px;font-weight:700;
+                             background:{% if req.puntaje == 2 %}var(--azul-soft){% else %}#FFF8E1{% endif %};
+                             color:{% if req.puntaje == 2 %}var(--azul){% else %}#8A6000{% endif %};
+                             padding:2px 8px;border-radius:10px">
+                    Puntaje: {{ req.puntaje }} pt{{ 's' if req.puntaje > 1 }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Opciones CUMPLE / NO CUMPLE / NO APLICA -->
+        <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+            {% for val, label, color, bg in [
+                ('cumple',    'CUMPLE',    '#1A7A4A', '#EAF5EE'),
+                ('no_cumple', 'NO CUMPLE', '#D63031', '#FFF0F0'),
+                ('no_aplica', 'NO APLICA', '#6B7280', '#F3F4F6')
+            ] %}
+            <label style="cursor:pointer;display:flex;align-items:center;gap:8px;
+                          padding:8px 16px;border-radius:8px;
+                          border:2px solid {% if req.resultado == val %}{{ color }}{% else %}var(--gris-300){% endif %};
+                          background:{% if req.resultado == val %}{{ bg }}{% else %}transparent{% endif %};
+                          font-weight:600;font-size:12.5px;color:{{ color }};
+                          transition:all .15s"
+                   onclick="selectResultado({{ req.req_id }}, '{{ val }}', this)">
+                <input type="radio" name="resultado[]" value="{{ val }}"
+                       {% if req.resultado == val %}checked{% endif %}
+                       data-req="{{ req.req_id }}"
+                       style="display:none">
+                {{ label }}
+            </label>
+            {% endfor %}
+        </div>
+
+        <!-- Observación -->
+        <div>
+            <input type="text" name="obs_req[]"
+                   value="{{ req.observacion }}"
+                   placeholder="Observación / evidencia (opcional)…"
+                   style="font-size:12.5px;color:var(--gris-600)">
+        </div>
+    </div>
+    {% endfor %}
+
+</div>
+{% endfor %}
+
+<!-- Botones de acción pegados abajo -->
+<div style="position:sticky;bottom:0;background:var(--blanco);
+            border-top:2px solid var(--gris-300);
+            padding:16px 0;margin-top:8px;
+            display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:20">
+    <button type="submit" name="accion" value="guardar"
+            class="btn btn-secondary">💾 Guardar avance</button>
+    <button type="submit" name="accion" value="finalizar"
+            class="btn btn-primary"
+            onclick="return confirm('¿Finalizar la auditoría? No podrá modificar las respuestas después.')">
+        ✓ Finalizar y calcular resultado
+    </button>
+
+    <!-- Contador en vivo -->
+    <div style="margin-left:auto;font-size:13px;color:var(--gris-500)">
+        <span id="cnt-cumple" style="color:var(--verde);font-weight:700">0</span> cumple ·
+        <span id="cnt-nc"     style="color:var(--rojo);font-weight:700">0</span> no cumple ·
+        <span id="cnt-na"     style="color:var(--gris-500);font-weight:700">0</span> no aplica
+        &nbsp;|&nbsp;
+        <span id="cnt-pts"    style="color:var(--gris-900);font-weight:800">0</span> pts
+    </div>
+</div>
+
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Inyectar puntajes como variable global para evaluar_bpm.js
+window.PUNTAJES_BPM = {
+    {% for sec_cod, sec_data in secciones.items() %}
+    {% for req in sec_data.requisitos %}
+    {{ req.req_id }}: {{ req.puntaje }},
+    {% endfor %}
+    {% endfor %}
+};
+</script>
+<script src="{{ url_for('static', filename='js/evaluar_bpm.js') }}"></script>
+{% endblock %}

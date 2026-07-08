@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Controles de Calidad · MEA01{% endblock %}
+{% block page_title %}Controles de Calidad{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-heading">Controles de Calidad</div>
+        <div class="page-sub">Registros HACCP — inocuidad y conformidad de lotes</div>
+    </div>
+    <a href="{{ url_for('nuevo_control') }}" class="btn btn-primary">+ Nuevo Control</a>
+</div>
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Fecha</th><th>Lote</th><th>Producto</th>
+                <th>Inspector</th><th>Parámetros</th><th>No conformes</th>
+                <th>Estado</th><th></th>
+            </tr></thead>
+            <tbody>
+            {% for c in controles %}
+            <tr>
+                <td>{{ c.fecha_control }}</td>
+                <td><span class="code">{{ c.codigo_lote }}</span></td>
+                <td>{{ c.producto }}</td>
+                <td>{{ c.inspector }}</td>
+                <td>{{ c.n_parametros }}</td>
+                <td>
+                    {% if c.n_nc and c.n_nc > 0 %}
+                    <span style="color:var(--rojo);font-weight:700">{{ c.n_nc }} ⚠</span>
+                    {% else %}
+                    <span style="color:var(--verde)">0 ✓</span>
+                    {% endif %}
+                </td>
+                <td><span class="badge badge-{{ c.estado_control }}">{{ c.estado_control.replace('_',' ') }}</span></td>
+                <td><a href="{{ url_for('detalle_control', control_id=c.id) }}" class="btn btn-secondary btn-sm">Ver</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8">
+                <div class="empty-state">
+                    <div class="icon">◎</div>
+                    <p>Sin controles. <a href="{{ url_for('nuevo_control') }}">Registrar el primero</a></p>
+                </div>
+            </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

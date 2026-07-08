@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Ejecución · AGROLAC{% endblock %}
+{% block page_title %}Detalle de Ejecución{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:18px;">
+  <div class="detail-grid">
+    <div class="detail-row"><span class="detail-key">Lote</span><span class="detail-value code">{{ e.codigo_lote }}</span></div>
+    <div class="detail-row"><span class="detail-key">Proceso</span><span class="detail-value">{{ e.proceso_nombre }}</span></div>
+    <div class="detail-row"><span class="detail-key">Máquina</span><span class="detail-value">{{ e.maquina_nombre }}</span></div>
+    <div class="detail-row"><span class="detail-key">Turno</span><span class="detail-value">{{ e.turno }} / {{ e.fecha_turno }}</span></div>
+    <div class="detail-row"><span class="detail-key">Estado</span><span class="detail-value"><span class="badge badge-{{ e.estado }}">{{ e.estado.replace('_',' ') }}</span></span></div>
+    <div class="detail-row"><span class="detail-key">Inicio</span><span class="detail-value">{{ e.fecha_inicio or '-' }}</span></div>
+    <div class="detail-row"><span class="detail-key">Fin</span><span class="detail-value">{{ e.fecha_fin or '-' }}</span></div>
+    <div class="detail-row"><span class="detail-key">Responsable</span><span class="detail-value">{{ e.responsable_produccion }}</span></div>
+  </div>
+</div>
+
+{% if e.estado == 'pendiente_verificacion_maquina' and session.get('user_rol') in ('inspector',) %}
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-header"><div class="card-title">Verificar Máquina</div></div>
+  <form id="form-verificar" method="POST" action="{{ url_for('verificar_maquina_api', ejecucion_id=e.id) }}" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    <div class="form-group">
+      <label>Inspector</label>
+      <input name="inspector" value="{{ session.get('user_nombre', '') }}" required>
+    </div>
+    <div class="form-group">
+      <label>Resultado</label>
+      <select name="resultado" required>
+        <option value="aprobada">Aprobada</option>
+        <option value="observada">Observada</option>
+        <option value="rechazada">Rechazada</option>
+      </select>
+    </div>
+    <div class="form-group full">
+      <label>Observaciones</label>
+      <textarea name="observaciones"></textarea>
+    </div>
+    <div class="form-actions full">
+      <button type="submit" class="btn btn-primary">Enviar Verificación</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% if e.estado == 'maquina_rechazada' and session.get('user_rol') in ('supervisor_produccion', 'gerente_general', 'administrador') %}
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-header"><div class="card-title">Máquina Rechazada</div></div>
+  <p style="margin-bottom:12px;">La máquina fue rechazada por el inspector. Corrige las observaciones y solicita una nueva verificación.</p>
+  <button onclick="solicitarVerificacion({{ e.id }})" class="btn btn-acento">Solicitar Nueva Verificación</button>
+</div>
+{% endif %}
+
+{% if e.estado == 'en_proceso' and session.get('user_rol') in ('supervisor_produccion', 'gerente_general', 'administrador') %}
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-header"><div class="card-title">Acciones</div></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;">
+    <form method="POST" action="{{ url_for('solicitar_muestras_finales_api', ejecucion_id=e.id) }}">
+      <button type="submit" class="btn btn-primary">Finalizar Proceso — Solicitar Muestras Finales</button>
+    </form>
+    <form method="POST" action="{{ url_for('iniciar_empaque_api', ejecucion_id=e.id) }}">
+      <button type="submit" class="btn btn-acento">Iniciar Empaque (sin muestras)</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if e.estado == 'pendiente_muestras_finales' %}
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-header"><div class="card-title">Muestras Finales Solicitadas</div></div>
+  <p style="margin-bottom:8px;color:var(--gris-500);">
+    El supervisor ha solicitado la toma de muestras finales. El inspector o asistente de calidad debe acercarse a la línea para tomar la muestra final.
+  </p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;">
+    {% if session.get('user_rol') in ('inspector', 'asistente_calidad', 'administrador') %}
+    <a href="{{ url_for('nueva_muestra', ejecucion_id=e.id) }}" class="btn btn-primary">+ Tomar Muestra Final</a>
+    {% endif %}
+    {% if session.get('user_rol') in ('supervisor_produccion', 'gerente_general', 'administrador') %}
+    <form method="POST" action="{{ url_for('iniciar_empaque_api', ejecucion_id=e.id) }}">
+      <button type="submit" class="btn btn-acento">Iniciar Empaque</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header"><div class="card-title">Muestras</div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tipo</th><th>Fecha</th><th>Resultado</th><th></th></tr></thead>
+      <tbody>
+        {% for m in muestras %}
+        <tr>
+          <td>{{ m.tipo_muestra }}</td>
+          <td>{{ m.fecha_toma }}</td>
+          <td><span class="badge badge-{{ m.resultado }}">{{ m.resultado }}</span></td>
+          <td><a href="{{ url_for('detalle_muestra', muestra_id=m.id) }}" class="btn btn-sm btn-secondary">Ver</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty-state"><p>Sin muestras registradas.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px;">
+  <div class="card-header"><div class="card-title">Informe</div></div>
+  {% if informe %}
+  <div class="detail-grid">
+    <div class="detail-row"><span class="detail-key">Conclusión</span><span class="detail-value"><span class="badge badge-{{ informe.conclusion }}">{{ informe.conclusion.replace('_',' ') }}</span></span></div>
+    <div class="detail-row"><span class="detail-key">Elaborado por</span><span class="detail-value">{{ informe.elaborado_por }}</span></div>
+    <div class="detail-row"><span class="detail-key">Fecha</span><span class="detail-value">{{ informe.fecha_informe }}</span></div>
+    <div class="detail-row"><span class="detail-key">Merma (kg)</span><span class="detail-value">{{ informe.cantidad_merma_kg or '-' }}</span></div>
+  </div>
+  {% elif e.estado in ('empacando', 'pendiente_muestras_finales') and session.get('user_rol') in ('inspector', 'asistente_calidad', 'administrador') %}
+  <p style="margin-bottom:12px;">Generar informe de calidad para cerrar el proceso.</p>
+  <a href="{{ url_for('nuevo_informe', ejecucion_id=e.id) }}" class="btn btn-primary">Generar Informe</a>
+  {% else %}
+  <p class="empty-state">No disponible.</p>
+  {% endif %}
+</div>
+
+<script>
+document.getElementById('form-verificar')?.addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const fd = new FormData(this);
+  const data = Object.fromEntries(fd.entries());
+  const res = await fetch(this.action, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+  const json = await res.json();
+  if (json.error) { alert(json.error); } else { location.reload(); }
+});
+
+async function solicitarVerificacion(id) {
+  if (!confirm('¿Solicitar nueva verificación de máquina?')) return;
+  const res = await fetch(`/ejecuciones/${id}/solicitar-verificacion`, { method:'POST' });
+  const json = await res.json();
+  if (json.error) { alert(json.error); } else { location.reload(); }
+}
+</script>
+{% endblock %}

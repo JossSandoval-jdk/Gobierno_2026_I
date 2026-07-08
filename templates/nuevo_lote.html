@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Nuevo Lote · MEA01{% endblock %}
+{% block page_title %}Registrar Nuevo Lote{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-heading">Registrar Lote de Producción</div>
+        <div class="page-sub">El código se genera automáticamente si se deja vacío</div>
+    </div>
+    <a href="{{ url_for('lotes') }}" class="btn btn-secondary">← Volver</a>
+</div>
+
+<div class="card" style="max-width:700px">
+    <form method="POST" action="{{ url_for('nuevo_lote') }}">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="codigo">Código de lote</label>
+                <input type="text" id="codigo" name="codigo_lote"
+                       placeholder="{{ codigo_sugerido }}"
+                       style="font-family:var(--mono)">
+                <span class="form-hint">Dejar vacío para usar: <strong>{{ codigo_sugerido }}</strong></span>
+            </div>
+            <div class="form-group">
+                <label for="fecha">Fecha de producción *</label>
+                <input type="date" id="fecha" name="fecha_produccion"
+                       value="{{ hoy }}" required>
+            </div>
+            <div class="form-group">
+                <label for="producto">Producto *</label>
+                <select id="producto" name="producto_id" required>
+                    <option value="">— Seleccionar —</option>
+                    {% for p in productos %}
+                    <option value="{{ p.id }}">{{ p.nombre }} ({{ p.categoria.replace('_',' ') }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="cantidad">Cantidad (kg) *</label>
+                <input type="number" id="cantidad" name="cantidad_kg"
+                       step="0.01" min="0.01" placeholder="Ej: 500.00" required>
+            </div>
+            <div class="form-group full">
+                <label for="obs">Observaciones</label>
+                <textarea id="obs" name="observaciones" placeholder="Observaciones iniciales del lote…"></textarea>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">✓ Registrar Lote</button>
+            <a href="{{ url_for('lotes') }}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

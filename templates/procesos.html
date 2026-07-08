@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Procesos · AGROLAC{% endblock %}
+{% block page_title %}Procesos{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-heading">Procesos</div>
+    <div class="page-sub">Definición de procesos por producto</div>
+  </div>
+  <a href="{{ url_for('nuevo_proceso') }}" class="btn btn-primary">+ Nuevo Proceso</a>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Producto</th>
+          <th>Máquinas</th>
+          <th>Activo</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in procesos %}
+        <tr>
+          <td>{{ p.nombre }}</td>
+          <td>{{ p.producto }}</td>
+          <td>
+            {% set maqs = maquinas_por_proceso.get(p.id, []) %}
+            {% for m in maqs %}{{ m.nombre }}{% if not loop.index == maqs|length %}, {% endif %}{% else %}-{% endfor %}
+          </td>
+          <td><span class="badge badge-{{ 'conforme' if p.activo else 'cerrada' }}">{{ 'Sí' if p.activo else 'No' }}</span></td>
+          <td>
+            <a href="{{ url_for('editar_proceso', proceso_id=p.id) }}" class="btn btn-sm btn-secondary">Editar</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-state"><p>Sin procesos registrados.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

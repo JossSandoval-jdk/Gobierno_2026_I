@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Nuevo Informe · AGROLAC{% endblock %}
+{% block page_title %}Generar Informe de Calidad{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:18px;">
+  <h3 style="margin-bottom:4px;">{{ e.codigo_lote }} — {{ e.proceso_nombre }}</h3>
+  <p class="form-hint">Máquina: {{ e.maquina_nombre }} | Turno: {{ e.turno }}</p>
+</div>
+
+<div class="card">
+  <form method="POST">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Elaborado por</label>
+        <input name="elaborado_por" value="{{ session.get('user_nombre', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label>Conclusión</label>
+        <select name="conclusion" required>
+          <option value="aprobado_venta">Aprobado para venta</option>
+          <option value="reproceso">Reproceso</option>
+          <option value="merma">Merma</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Cantidad merma (kg)</label>
+        <input type="number" step="0.01" name="cantidad_merma_kg" placeholder="0">
+      </div>
+      <div class="form-group full">
+        <label>Observaciones</label>
+        <textarea name="observaciones"></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Generar Informe</button>
+      <a href="{{ url_for('detalle_ejecucion', ejecucion_id=e.id) }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

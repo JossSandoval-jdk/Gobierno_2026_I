@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block title %}{{ lote.codigo_lote }} · MEA01{% endblock %}
+{% block page_title %}Lote {{ lote.codigo_lote }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-heading">{{ lote.codigo_lote }}</div>
+        <div class="page-sub">{{ lote.producto }} · {{ lote.categoria.replace('_',' ').title() }}</div>
+    </div>
+    <div style="display:flex;gap:10px">
+        <a href="{{ url_for('nuevo_control') }}?lote={{ lote.id }}" class="btn btn-primary">+ Registrar Control</a>
+        <a href="{{ url_for('lotes') }}" class="btn btn-secondary">← Lotes</a>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <div class="card">
+        <div class="card-header"><div class="card-title">Información del Lote</div></div>
+        <div class="detail-row">
+            <span class="detail-key">Código</span>
+            <span class="detail-value" style="font-family:var(--mono)">{{ lote.codigo_lote }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-key">Producto</span>
+            <span class="detail-value">{{ lote.producto }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-key">Categoría</span>
+            <span class="detail-value">{{ lote.categoria.replace('_',' ').title() }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-key">Fecha producción</span>
+            <span class="detail-value">{{ lote.fecha_produccion }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-key">Cantidad</span>
+            <span class="detail-value">{{ "%.2f"|format(lote.cantidad_kg) }} kg</span>
+        </div>
+        {% if lote.observaciones %}
+        <div class="detail-row">
+            <span class="detail-key">Observaciones</span>
+            <span class="detail-value" style="max-width:200px;text-align:right">{{ lote.observaciones }}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title">Estado Actual</div></div>
+        <div style="text-align:center;padding:18px 0">
+            <div style="font-size:48px;margin-bottom:12px">
+                {% if lote.estado == 'conforme' or lote.estado == 'liberado' %}✅
+                {% elif lote.estado == 'no_conforme' %}❌
+                {% elif lote.estado == 'pendiente_control' %}🕐
+                {% else %}⚙️{% endif %}
+            </div>
+            <span class="badge badge-{{ lote.estado }}" style="font-size:15px;padding:8px 20px">
+                {{ lote.estado.replace('_',' ').upper() }}
+            </span>
+        </div>
+        <form method="POST" action="{{ url_for('cambiar_estado_lote', lote_id=lote.id) }}"
+              style="margin-top:16px;display:flex;gap:8px;align-items:center">
+            <select name="estado" style="flex:1">
+                <option value="en_proceso">En proceso</option>
+                <option value="pendiente_control">Pendiente control</option>
+                <option value="conforme">Conforme</option>
+                <option value="no_conforme">No conforme</option>
+                <option value="liberado">Liberado</option>
+            </select>
+            <button class="btn btn-secondary btn-sm">Cambiar</button>
+        </form>
+    </div>
+</div>
+
+<!-- CONTROLES -->
+<div class="card" style="margin-bottom:18px">
+    <div class="card-header">
+        <div class="card-title">Controles de Calidad ({{ controles|length }})</div>
+        <a href="{{ url_for('nuevo_control') }}" class="btn btn-primary btn-sm">+ Nuevo control</a>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Fecha</th><th>Inspector</th><th>Parámetros</th>
+                <th>No conformes</th><th>Estado</th><th></th>
+            </tr></thead>
+            <tbody>
+            {% for c in controles %}
+            <tr>
+                <td>{{ c.fecha_control }}</td>
+                <td>{{ c.inspector }}</td>
+                <td>{{ c.n_params }}</td>
+                <td>
+                    {% if c.n_nc > 0 %}
+                    <span style="color:var(--rojo);font-weight:700">{{ c.n_nc }} ⚠</span>
+                    {% else %}
+                    <span style="color:var(--verde)">0 ✓</span>
+                    {% endif %}
+                </td>
+                <td><span class="badge badge-{{ c.estado_control }}">{{ c.estado_control.replace('_',' ') }}</span></td>
+                <td><a href="{{ url_for('detalle_control', control_id=c.id) }}" class="btn btn-secondary btn-sm">Ver</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" style="text-align:center;color:var(--gris-500);padding:24px">
+                Sin controles registrados para este lote.
+                <a href="{{ url_for('nuevo_control') }}">Registrar el primero</a>
+            </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- INCIDENCIAS -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Incidencias ({{ incidencias|length }})</div>
+        <a href="{{ url_for('nueva_incidencia') }}" class="btn btn-danger btn-sm">+ Registrar incidencia</a>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Tipo</th><th>Descripción</th><th>Parámetro</th>
+                <th>Responsable</th><th>Fecha límite</th><th>Estado</th>
+            </tr></thead>
+            <tbody>
+            {% for i in incidencias %}
+            <tr>
+                <td><span class="badge badge-{{ i.estado }}">{{ i.tipo.replace('_',' ') }}</span></td>
+                <td style="max-width:220px;font-size:12.5px">{{ i.descripcion }}</td>
+                <td>{{ i.parametro or '—' }}</td>
+                <td>{{ i.responsable or '—' }}</td>
+                <td style="color:{% if i.fecha_limite and i.fecha_limite < today %}var(--rojo){% else %}inherit{% endif %}">
+                    {{ i.fecha_limite or '—' }}
+                </td>
+                <td><span class="badge badge-{{ i.estado }}">{{ i.estado.replace('_',' ') }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" style="text-align:center;color:var(--gris-500);padding:24px">
+                Sin incidencias registradas para este lote.
+            </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

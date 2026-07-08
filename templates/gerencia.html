@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Gerencia · AGROLAC{% endblock %}
+{% block page_title %}Panel de Gerencia{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-heading">Gerencia General</div>
+    <div class="page-sub">Visión general del estado actual del sistema</div>
+  </div>
+</div>
+
+<h3 style="margin-bottom:12px;">Ejecuciones Activas</h3>
+<div class="card" style="margin-bottom:24px;">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Lote</th><th>Proceso</th><th>Máquina</th><th>Estado</th><th>Inicio</th></tr></thead>
+      <tbody>
+        {% for e in panel.ejecuciones_activas %}
+        <tr>
+          <td class="code">{{ e.codigo_lote }}</td>
+          <td>{{ e.proceso_nombre }}</td>
+          <td>{{ e.maquina_nombre }}</td>
+          <td><span class="badge badge-{{ e.estado }}">{{ e.estado.replace('_',' ') }}</span></td>
+          <td>{{ e.fecha_inicio or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-state"><p>Sin ejecuciones activas.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h3 style="margin-bottom:12px;">Alertas Críticas</h3>
+<div class="card" style="margin-bottom:24px;">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Mensaje</th><th>Tipo</th><th>Creado</th></tr></thead>
+      <tbody>
+        {% for a in panel.alertas %}
+        <tr>
+          <td>{{ a.mensaje }}</td>
+          <td>{{ a.tipo }}</td>
+          <td>{{ a.creado_en }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty-state"><p>Sin alertas nuevas.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h3 style="margin-bottom:12px;">Decisiones Pendientes</h3>
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Incidencia</th><th>Lote</th><th>Escalado por</th><th>Fecha</th><th></th></tr></thead>
+      <tbody>
+        {% for d in panel.decisiones_pendientes %}
+        <tr>
+          <td>{{ d.descripcion[:60] }}...</td>
+          <td class="code">{{ d.codigo_lote }}</td>
+          <td>{{ d.escalado_por }}</td>
+          <td>{{ d.fecha_escalamiento }}</td>
+          <td>
+            <button onclick="decidir({{ d.id }})" class="btn btn-sm btn-acento">Decidir</button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-state"><p>Sin decisiones pendientes.</p></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="modal-decision" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center;">
+  <div style="background:#fff;padding:24px;border-radius:8px;max-width:450px;width:90%;">
+    <h3 style="margin-bottom:16px;">Tomar Decisión</h3>
+    <form id="form-decision">
+      <input type="hidden" id="dg-id">
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Gerente</label>
+        <input id="dg-gerente" value="{{ session.get('user_nombre', '') }}" required>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Decisión</label>
+        <textarea id="dg-decision" rows="3" required></textarea>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Acción autorizada</label>
+        <input id="dg-accion">
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Guardar Decisión</button>
+        <button type="button" onclick="document.getElementById('modal-decision').style.display='none'" class="btn btn-secondary">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function decidir(id) {
+  document.getElementById('dg-id').value = id;
+  document.getElementById('modal-decision').style.display = 'flex';
+}
+document.getElementById('form-decision').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const id = document.getElementById('dg-id').value;
+  const res = await fetch(`/decisiones-gerencia/${id}`, {
+    method: 'PATCH',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      gerente: document.getElementById('dg-gerente').value,
+      decision: document.getElementById('dg-decision').value,
+      accion_autorizada: document.getElementById('dg-accion').value
+    })
+  });
+  const json = await res.json();
+  if (json.error) { alert(json.error); } else { location.reload(); }
+});
+</script>
+{% endblock %}
